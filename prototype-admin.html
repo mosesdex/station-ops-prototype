@@ -1,0 +1,917 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Owner App Prototype </title>
+<meta name="description" content="Interactive prototype of the Station Ops owner app: all-station dashboard, variance detection, margins, price broadcast, audit trail and compliance.">
+<meta name="robots" content="noindex"><link rel="icon" href="assets/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Source+Sans+3:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --red:#0D9488;--red-lt:#14B8A6;--red-dk:#0F766E;--blue:#0284C7;--blue-lt:#38BDF8;--blue-dk:#075985;
+  --ok:#12A05F;--warn:#D97706;--bad:#E5484D;
+  --bg:#0B0D12;--s1:#14171F;--s2:#1C2029;--s3:#242935;--bd:#2A303C;
+  --t1:#F2F4F8;--t2:#98A0B0;--t3:#6B7383;
+  --grad:linear-gradient(135deg,#14B8A6 0%,#0D9488 100%);
+  --gradb:linear-gradient(135deg,#38BDF8 0%,#0284C7 100%);
+  --arch:'Archivo',system-ui,sans-serif;--body:'Source Sans 3',system-ui,sans-serif;--mono:'IBM Plex Mono',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{font-family:var(--body);color:var(--t1);
+  background:radial-gradient(1100px 760px at 88% -12%,rgba(2,132,199,.28),transparent 60%),
+             radial-gradient(880px 660px at -12% 108%,rgba(13,148,136,.2),transparent 56%),
+             linear-gradient(140deg,#07080C 0%,#0D1018 58%,#101a30 130%);
+  display:flex;align-items:center;justify-content:center;gap:44px;padding:32px;min-height:100vh;overflow-x:hidden}
+::-webkit-scrollbar{width:0;height:0}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+.picker{width:246px;flex:0 0 auto;max-height:844px;overflow-y:auto;padding:6px 4px}
+.picker .brandrow{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.picker .brandrow img{width:34px;height:34px}
+.picker .wm{font-family:var(--arch);font-weight:800;font-size:19px;color:#fff;letter-spacing:-.01em}
+.picker .wm em{font-style:normal;font-weight:600;font-size:10px;letter-spacing:.16em;color:var(--blue-lt);display:block;margin-top:-2px}
+.picker .cap{font-size:12.5px;color:#8b93a5;margin:0 0 6px 2px;line-height:1.5}
+.picker .back{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#98A0B0;text-decoration:none;margin:6px 0 12px;padding:5px 10px;border:1px solid rgba(42,48,60,.9);border-radius:8px}
+.picker .back:hover{color:#fff;border-color:#3a4152}
+.grouplab{font-family:var(--arch);font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#69718a;margin:16px 0 7px 2px}
+.pchip{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid rgba(42,48,60,.9);background:rgba(20,23,31,.72);color:#c6ccda;font-family:var(--body);font-size:13px;font-weight:500;padding:8px 12px;border-radius:9px;margin-bottom:5px;cursor:pointer;transition:all .15s}
+.pchip .dot{width:6px;height:6px;border-radius:50%;background:#3b4256;flex:none;transition:background .15s}
+.pchip:hover{color:#fff;border-color:#414a5e}
+.pchip.on{background:linear-gradient(135deg,rgba(2,132,199,.32),rgba(11,47,124,.2));border-color:var(--blue-lt);color:#fff}
+.pchip.on .dot{background:var(--blue-lt)}
+.pchip:active{transform:scale(.97)}
+.stage{flex:0 0 auto}
+.phone{position:relative;width:390px;height:844px;border-radius:48px;overflow:hidden;background:var(--bg);
+  box-shadow:0 0 0 11px #0E1118,0 0 0 13px #2b3140,0 50px 100px -20px rgba(0,0,0,.8),0 30px 60px -30px rgba(0,0,0,.6)}
+.notch{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:118px;height:29px;border-radius:20px;background:#04060A;z-index:80}
+.statusbar{position:absolute;top:0;left:0;right:0;height:52px;display:flex;align-items:center;justify-content:space-between;padding:14px 26px 0;z-index:70;pointer-events:none}
+.statusbar .time{font-family:var(--arch);font-weight:700;font-size:14.5px}
+.statusbar .sic{display:flex;align-items:center;gap:5px;opacity:.9}
+.homeind{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:132px;height:5px;border-radius:3px;background:rgba(242,244,248,.38);z-index:70;pointer-events:none}
+.screens{position:absolute;inset:0}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg);opacity:0;pointer-events:none;transform:translateX(24px);transition:opacity .2s ease-out,transform .2s ease-out}
+.screen.active{opacity:1;pointer-events:auto;transform:none}
+.screen.enter-l,.screen.exit-l{transform:translateX(-24px)}
+.scr-body{flex:1;overflow-y:auto;overflow-x:hidden;padding:62px 18px 30px;-webkit-overflow-scrolling:touch}
+.screen[data-nav] .scr-body{padding-bottom:104px}
+.scr-head{position:relative;z-index:5;display:flex;align-items:center;gap:10px;padding:60px 18px 10px;flex:none}
+.scr-head+.scr-body{padding-top:4px}
+.scr-title{font-family:var(--arch);font-weight:700;font-size:18px;flex:1;line-height:1.2}
+.scr-title small{display:block;font-family:var(--body);font-weight:400;font-size:12px;color:var(--t2);margin-top:1px}
+.iconbtn{width:42px;height:42px;min-width:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:var(--s1);border:1px solid var(--bd);color:var(--t1);cursor:pointer}
+.iconbtn.ghost{background:transparent;border-color:transparent}
+.tap{cursor:pointer;transition:transform .12s,opacity .12s}
+.tap:active{transform:scale(.975);opacity:.85}
+.ic{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ic.sm{width:16px;height:16px}.ic.xs{width:13px;height:13px}.ic.lg{width:26px;height:26px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:52px;border-radius:14px;border:none;font-family:var(--arch);font-weight:700;font-size:15px;cursor:pointer;color:var(--t1);transition:transform .12s,opacity .12s}
+.btn:active{transform:scale(.975);opacity:.88}
+.btn-primary{background:var(--grad);color:#fff;box-shadow:0 6px 14px -8px rgba(0,0,0,.7)}
+.btn-blue{background:var(--gradb);color:#fff;box-shadow:0 6px 14px -8px rgba(0,0,0,.7)}
+.btn-ghost{background:var(--s1);border:1px solid var(--bd)}
+.btn-outline{background:transparent;border:1.5px solid var(--bd)}
+.btn.sm{height:42px;font-size:13.5px;border-radius:11px}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:15px;padding:15px}
+.card.tight{padding:12px}
+.money,.tnum{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.money{font-weight:600}
+.seclab{font-family:var(--arch);font-weight:700;font-size:13px;letter-spacing:.03em;margin:20px 0 9px;color:var(--t2);text-transform:uppercase}
+.seclab.first{margin-top:6px}
+.muted{color:var(--t2)}.dim{color:var(--t3)}
+.up{color:#3ed08d}.down{color:#ff8a8e}.wr{color:#f0ad3c}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;border-radius:99px;padding:3px 10px}
+.chip.ok{background:rgba(18,160,95,.16);color:#3ed08d}
+.chip.warn{background:rgba(217,119,6,.16);color:#f0ad3c}
+.chip.bad{background:rgba(229,72,77,.16);color:#ff8a8e}
+.chip.info{background:rgba(56,189,248,.16);color:#7dd3fc}
+.chip.neutral{background:var(--s3);color:var(--t2)}
+.row{display:flex;align-items:center;gap:11px}
+.spread{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tico{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex:none}
+.divider{height:1px;background:var(--bd);margin:12px 0}
+.bar{height:6px;border-radius:99px;background:var(--s3);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--gradb)}
+.bar.red i{background:var(--grad)}
+.bar.ok i{background:linear-gradient(135deg,#2FD48A,#12A05F)}
+.bar.warn i{background:linear-gradient(135deg,#F5B342,#D97706)}
+.bnav{position:absolute;bottom:0;left:0;right:0;height:78px;background:rgba(11,13,18,.93);backdrop-filter:blur(14px);border-top:1px solid var(--bd);display:flex;align-items:flex-start;padding:9px 6px 0;z-index:60}
+.bnav.hide{display:none}
+.bni{flex:1;background:none;border:none;color:var(--t3);font-family:var(--body);font-size:10.5px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px 2px}
+.bni.on{color:#7dd3fc}
+.bni .ic{width:22px;height:22px}
+.tbl-r{display:grid;grid-template-columns:1fr auto;gap:8px;padding:9px 0;border-bottom:1px solid var(--bd);font-size:13.5px}
+.tbl-r:last-child{border-bottom:none}
+.pills{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;margin-bottom:12px}
+.pill{flex:none;font-size:12.5px;font-weight:600;padding:6px 13px;border-radius:99px;background:var(--s2);border:1px solid var(--bd);color:var(--t2);cursor:pointer}
+.pill.on{background:var(--blue);border-color:var(--blue-lt);color:#fff}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--s1);border-top:1px solid var(--bd);border-radius:22px 22px 0 0;padding:18px 18px 26px;z-index:90;transform:translateY(102%);transition:transform .26s cubic-bezier(.22,1,.36,1)}
+.sheet.open{transform:none}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s;z-index:85}
+.scrim.open{opacity:1;pointer-events:auto}
+.grab{width:38px;height:4px;border-radius:99px;background:var(--s3);margin:0 auto 14px}
+.toast{position:absolute;left:16px;right:16px;bottom:96px;background:var(--s2);border:1px solid var(--bd);border-radius:13px;padding:12px 14px;display:flex;gap:10px;align-items:center;z-index:95;opacity:0;transform:translateY(10px);pointer-events:none;transition:all .22s}
+.toast.show{opacity:1;transform:none}
+.photo{aspect-ratio:1;border-radius:12px;background:linear-gradient(160deg,#1a2432,#131922);border:1px solid var(--bd);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:var(--t2);font-size:10.5px;cursor:pointer;text-align:center;padding:6px}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@keyframes popin{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+@keyframes fadeup{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.pop{animation:popin .5s ease-out both}
+.hint{font-size:11.5px;color:var(--t3);line-height:1.5}
+.pdot{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--bd);transition:all .18s}
+.pdot.fill{background:var(--blue-lt);border-color:var(--blue-lt);transform:scale(1.1)}
+.kpad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.kpad button{height:52px;border-radius:13px;background:var(--s2);border:1px solid var(--bd);color:var(--t1);font-family:var(--mono);font-size:20px;font-weight:500;cursor:pointer}
+.kpad button:active{background:var(--s3);transform:scale(.96)}
+@media(max-width:1000px){
+  body{flex-direction:column;gap:16px;padding:12px 10px 28px;align-items:center;justify-content:flex-start;min-height:auto}
+  .stage{order:-1;width:100%;display:flex;justify-content:center}
+  .phone{width:min(390px,calc(100vw - 20px));height:calc(100vh - 30px);height:min(844px,calc(100dvh - 30px));
+    border-radius:38px;box-shadow:0 0 0 6px #0E1118,0 0 0 7px #2b3140,0 16px 36px -16px rgba(0,0,0,.85)}
+  .picker{width:min(390px,100%);max-height:none;padding:0}
+  .picker .cap{margin-bottom:2px}
+  #pickerList{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  #pickerList .grouplab{grid-column:1/-1;margin:10px 0 2px 2px}
+  .pchip{margin-bottom:0;font-size:12.5px;padding:9px 10px}
+}
+@media(max-width:420px){.phone{border-radius:32px}.notch{width:104px;height:26px}.scr-body{padding-left:15px;padding-right:15px}.scr-head{padding-left:15px;padding-right:15px}}
+
+.brandbox{display:block;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#69718a;margin:2px 0 12px}
+.brandbox input{display:block;width:100%;margin-top:6px;background:rgba(20,23,31,.9);border:1px solid rgba(42,48,60,.9);border-radius:9px;
+  color:#e8ecf3;font-family:var(--body);font-size:13.5px;font-weight:600;letter-spacing:0;text-transform:none;padding:9px 11px}
+.brandbox input:focus{outline:none;border-color:var(--red-lt);box-shadow:0 0 0 3px rgba(13,148,136,.2)}
+</style></head>
+<body>
+
+<svg style="display:none" aria-hidden="true">
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+<symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11Z"/></symbol>
+<symbol id="i-truck" viewBox="0 0 24 24"><path d="M1 3h13v13H1z"/><path d="M14 8h4l3 3v5h-7"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/></symbol>
+<symbol id="i-cash" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-checkcirc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.5 2.5 4.5-5"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-fuel" viewBox="0 0 24 24"><path d="M3 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><path d="M2 21h12"/><path d="M13 9h3a2 2 0 0 1 2 2v6a2 2 0 0 0 3 1.7"/><path d="M6 8h4"/></symbol>
+<symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><path d="M7.5 7.5h.01"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="M9 12l2 2 4-4"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-cam" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></symbol>
+<symbol id="i-face" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 10h.01M15 10h.01M9 15c.8.7 1.9 1 3 1s2.2-.3 3-1"/></symbol>
+<symbol id="i-del" viewBox="0 0 24 24"><path d="M21 5H8l-6 7 6 7h13a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1Z"/><path d="M17 9l-5 6M12 9l5 6"/></symbol>
+<symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 3 14h8l-1 8 10-12h-8l1-8Z"/></symbol>
+</svg>
+
+<aside class="picker">
+  <div class="brandrow"><img src="assets/logo.svg" alt=""><div class="wm"><span class="brandName">Station Ops</span><em>STATION MANAGEMENT</em></div></div>
+  <p class="cap">Admin app - interactive prototype. Type any company name below and the whole app rebrands instantly.</p>
+  <a class="back" href="index.html"><svg class="ic xs"><use href="#i-left"/></svg> Back to prototypes</a>
+  <label class="brandbox">Company name shown in the app
+  <input id="brandInput" type="text" placeholder="Station Ops" autocomplete="off" spellcheck="false">
+</label>
+  <div id="pickerList"></div>
+</aside>
+
+<div class="stage"><div class="phone">
+  <div class="notch"></div>
+  <div class="statusbar"><span class="time">21:22</span><span class="sic">
+    <svg viewBox="0 0 18 12" style="width:17px;height:11px"><path d="M1 9h2v2H1zM5 6.5h2V11H5zM9 4h2v7H9zM13 1.5h2V11h-2z" fill="currentColor"/></svg>
+    <svg viewBox="0 0 26 12" style="width:24px;height:11px"><rect x="0" y="1" width="21" height="10" rx="3" fill="none" stroke="currentColor" stroke-opacity=".5"/><rect x="2" y="3" width="16" height="6" rx="1.5" fill="currentColor"/><path d="M23 4.5v3" stroke="currentColor" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/></svg>
+  </span></div>
+  <div class="scrim" id="scrim" onclick="closeSheets()"></div>
+  <div class="screens" id="screens">
+
+  <!-- ============ SIGN IN ============ -->
+  <section class="screen active" id="s-signin">
+    <div class="scr-body" style="display:flex;flex-direction:column;padding-top:96px">
+      <div style="text-align:center">
+        <img src="assets/logo.svg" alt="" class="pop" style="width:78px;height:78px;filter:drop-shadow(0 10px 22px rgba(0,0,0,.55))">
+        <div style="font-family:var(--arch);font-weight:800;font-size:27px;margin-top:14px;letter-spacing:-.01em"><span class="brandName">Station Ops</span></div>
+        <div class="muted" style="font-size:14px;margin-top:2px">Admin Console</div>
+      </div>
+      <div class="card" style="margin-top:26px;text-align:center">
+        <div style="font-size:13.5px;color:var(--t2)">Signing in as</div>
+        <div style="font-family:var(--arch);font-weight:700;font-size:17px;margin-top:3px">Group Administrator</div>
+        <div class="chip info" style="margin-top:7px"><svg class="ic xs"><use href="#i-grid"/></svg> 6 stations</div>
+      </div>
+      <div style="text-align:center;margin-top:26px">
+        <div class="muted" style="font-size:13.5px">Enter your 4-digit PIN</div>
+        <div id="pinDots" style="display:flex;gap:13px;justify-content:center;margin-top:14px">
+          <span class="pdot"></span><span class="pdot"></span><span class="pdot"></span><span class="pdot"></span>
+        </div>
+      </div>
+      <div class="kpad" style="margin-top:20px">
+        <button onclick="pinKey('1')">1</button><button onclick="pinKey('2')">2</button><button onclick="pinKey('3')">3</button>
+        <button onclick="pinKey('4')">4</button><button onclick="pinKey('5')">5</button><button onclick="pinKey('6')">6</button>
+        <button onclick="pinKey('7')">7</button><button onclick="pinKey('8')">8</button><button onclick="pinKey('9')">9</button>
+        <button onclick="pinKey('bio')" aria-label="Face unlock"><svg class="ic" style="margin:0 auto"><use href="#i-face"/></svg></button>
+        <button onclick="pinKey('0')">0</button>
+        <button onclick="pinKey('del')" aria-label="Delete"><svg class="ic" style="margin:0 auto"><use href="#i-del"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HOME ============ -->
+  <section class="screen" id="s-home" data-nav="home">
+    <div class="scr-body">
+      <div class="spread" style="margin-bottom:14px">
+        <div>
+          <div class="muted" style="font-size:12.5px">Tuesday, 4 August 2026 · 21:22</div>
+          <div style="font-family:var(--arch);font-weight:800;font-size:21px;line-height:1.2">Good evening</div>
+        </div>
+        <button class="iconbtn tap" onclick="go('alerts')" style="position:relative"><svg class="ic"><use href="#i-bell"/></svg>
+          <span style="position:absolute;top:7px;right:8px;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--red);border:2px solid var(--s1);font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center">4</span>
+        </button>
+      </div>
+
+      <div class="card" style="background:linear-gradient(150deg,#0F2A33,#14171F);border-color:#1E4A55">
+        <div class="spread">
+          <span class="muted" style="font-size:12.5px;font-weight:600">TODAY ACROSS ALL STATIONS</span>
+          <button class="tap" style="background:none;border:none;color:var(--t2)" onclick="toggleEye()"><svg class="ic sm" id="eyeIc"><use href="#i-eye"/></svg></button>
+        </div>
+        <div class="money" style="font-size:31px;margin-top:5px" id="grpRev">₦27,321,200</div>
+        <div class="hint" id="grpSub">22,090 L sold · gross margin ₦1.04m</div>
+        <div class="divider"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+          <div><div class="hint">Submitted</div><div class="money" style="font-size:16px">5 / 6</div></div>
+          <div><div class="hint">Cash to bank</div><div class="money" style="font-size:16px">₦9.1m</div></div>
+          <div><div class="hint">Open flags</div><div class="money down" style="font-size:16px">4</div></div>
+        </div>
+      </div>
+
+      <div class="seclab">Needs your attention</div>
+      <div id="homeFlags"></div>
+
+      <div class="seclab">Stations</div>
+      <div id="homeStations"></div>
+      <button class="btn btn-ghost sm" style="margin-top:10px" onclick="navGo('stations')">See all 6 stations</button>
+
+      <div class="seclab">Tonight's digest</div>
+      <div class="card tight tap" onclick="go('digest')">
+        <div class="row"><span class="tico" style="background:rgba(56,189,248,.14);color:#7dd3fc"><svg class="ic sm"><use href="#i-file"/></svg></span>
+        <div style="flex:1"><div style="font-weight:700;font-size:13.5px">Daily summary is ready</div><div class="hint">Sent 21:30 · exceptions first</div></div>
+        <svg class="ic sm" style="color:var(--t3)"><use href="#i-right"/></svg></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ STATIONS ============ -->
+  <section class="screen" id="s-stations" data-nav="stations">
+    <div class="scr-head"><div class="scr-title">Stations<small>6 sites · Lagos &amp; Ogun</small></div>
+      <button class="iconbtn tap" onclick="toast('Search across stations')"><svg class="ic"><use href="#i-search"/></svg></button></div>
+    <div class="scr-body">
+      <div class="pills">
+        <button class="pill on" onclick="filterSt(this,'all')">All</button>
+        <button class="pill" onclick="filterSt(this,'flag')">Flagged</button>
+        <button class="pill" onclick="filterSt(this,'late')">Not submitted</button>
+        <button class="pill" onclick="filterSt(this,'clean')">Clean</button>
+      </div>
+      <div id="stationList"></div>
+    </div>
+  </section>
+
+  <!-- ============ STATION DETAIL ============ -->
+  <section class="screen" id="s-station">
+    <div class="scr-head"><button class="iconbtn ghost tap" onclick="back()"><svg class="ic"><use href="#i-left"/></svg></button>
+      <div class="scr-title" id="stTitle">Ikeja Station<small id="stSub">Tunde Bakare · submitted 21:04</small></div>
+      <button class="iconbtn tap" onclick="toast('Calling Tunde Bakare')"><svg class="ic"><use href="#i-phone"/></svg></button></div>
+    <div class="scr-body">
+      <div class="card">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div><div class="hint">Revenue today</div><div class="money" style="font-size:19px" id="stRev">₦6,972,500</div></div>
+          <div><div class="hint">Litres sold</div><div class="money" style="font-size:19px" id="stLit">5,600 L</div></div>
+          <div><div class="hint">Gross margin</div><div class="money up" style="font-size:19px" id="stMar">₦263,200</div></div>
+          <div><div class="hint">Cash difference</div><div class="money down" style="font-size:19px" id="stDiff">−₦12,000</div></div>
+        </div>
+      </div>
+      <div class="seclab">Sales by product</div>
+      <div class="card" id="stProd"></div>
+      <div class="seclab">Tanks</div>
+      <div class="card" id="stTanks"></div>
+      <div class="seclab">Actions</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
+        <button class="btn btn-ghost sm" onclick="go('variance')"><svg class="ic sm"><use href="#i-chart"/></svg> Variance</button>
+        <button class="btn btn-ghost sm" onclick="go('audit')"><svg class="ic sm"><use href="#i-eye"/></svg> Evidence</button>
+        <button class="btn btn-ghost sm" onclick="go('surprise')"><svg class="ic sm"><use href="#i-zap"/></svg> Spot check</button>
+        <button class="btn btn-ghost sm" onclick="go('deliveries')"><svg class="ic sm"><use href="#i-truck"/></svg> Deliveries</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ VARIANCE ============ -->
+  <section class="screen" id="s-variance">
+    <div class="scr-head"><button class="iconbtn ghost tap" onclick="back()"><svg class="ic"><use href="#i-left"/></svg></button>
+      <div class="scr-title">Tank 3 · AGO<small>Ikeja Station · cumulative variance</small></div></div>
+    <div class="scr-body">
+      <div class="card" style="border-color:rgba(217,119,6,.45)">
+        <div class="spread"><span class="chip warn"><svg class="ic xs"><use href="#i-alert"/></svg> Trend break</span><span class="hint">Detected 3 days ago</span></div>
+        <div class="money" style="font-size:29px;margin-top:9px">−1.61%</div>
+        <div class="hint">Cumulative variance against 14-day normal of −0.18%</div>
+        <div style="margin-top:14px" id="varChart"></div>
+        <div class="spread" style="margin-top:8px"><span class="hint">22 Jul</span><span class="hint">4 Aug</span></div>
+      </div>
+      <div class="seclab">What the numbers say</div>
+      <div class="card">
+        <div class="tbl-r"><span class="muted">Book stock tonight</span><span class="tnum">11,160 L</span></div>
+        <div class="tbl-r"><span class="muted">Dipped tonight</span><span class="tnum">11,140 L</span></div>
+        <div class="tbl-r"><span class="muted">Variance today</span><span class="tnum wr">−20 L · −1.61%</span></div>
+        <div class="tbl-r"><span class="muted">Variance last 7 days</span><span class="tnum wr">−118 L</span></div>
+        <div class="tbl-r"><span class="muted">Value at cost</span><span class="tnum down">≈ ₦151,000</span></div>
+      </div>
+      <div class="seclab">Likely causes, ranked</div>
+      <div class="card">
+        <div class="tbl-r"><span>Meter drift on Diesel 2</span><span class="chip warn">Most likely</span></div>
+        <div class="tbl-r"><span>Unrecorded sales</span><span class="chip neutral">Possible</span></div>
+        <div class="tbl-r"><span>Tank leak</span><span class="chip neutral">Check next</span></div>
+        <div class="tbl-r"><span>Temperature</span><span class="chip ok">Ruled out</span></div>
+      </div>
+      <div class="card tight" style="margin-top:10px;background:rgba(56,189,248,.08);border-color:rgba(56,189,248,.3)">
+        <div class="hint" style="color:#bae6fd">The manager's note says Diesel 2 was serviced on 1 August and the meter ran slow beforehand. The drift starts on 31 July, which fits. Calibration is the first thing to confirm.</div>
+      </div>
+      <button class="btn btn-primary" style="margin-top:14px" onclick="go('surprise')">Order a spot check</button>
+      <button class="btn btn-ghost" style="margin-top:9px" onclick="toast('Calibration booked for Thursday 07:00')">Book pump calibration</button>
+    </div>
+  </section>
+
+  <!-- ============ MARGINS ============ -->
+  <section class="screen" id="s-margins" data-nav="money">
+    <div class="scr-head"><div class="scr-title">Margin &amp; P&amp;L<small>Group · today</small></div>
+      <button class="iconbtn tap" onclick="toast('Exported to CSV and emailed')"><svg class="ic"><use href="#i-down"/></svg></button></div>
+    <div class="scr-body">
+      <div class="pills">
+        <button class="pill on" onclick="mTab(this,'today')">Today</button>
+        <button class="pill" onclick="mTab(this,'week')">This week</button>
+        <button class="pill" onclick="mTab(this,'month')">This month</button>
+      </div>
+      <div class="card">
+        <div class="hint">Gross margin</div>
+        <div class="money up" style="font-size:29px" id="mGross">₦1,038,230</div>
+        <div class="hint" id="mGrossSub">Pump price less the actual cost of the fuel in the tank</div>
+        <div class="divider"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div><div class="hint">Margin per litre</div><div class="money" style="font-size:17px">₦47.00</div></div>
+          <div><div class="hint">Expenses today</div><div class="money" style="font-size:17px">₦412,600</div></div>
+          <div><div class="hint">Net before tax</div><div class="money up" style="font-size:17px">₦625,630</div></div>
+          <div><div class="hint">Margin %</div><div class="money" style="font-size:17px">3.80%</div></div>
+        </div>
+      </div>
+      <div class="seclab">Margin per litre by product</div>
+      <div class="card">
+        <div class="tbl-r"><span>PMS · pump ₦1,215 · cost ₦1,168</span><span class="money up">+₦47.00</span></div>
+        <div class="tbl-r"><span>AGO · pump ₦1,340 · cost ₦1,276</span><span class="money up">+₦64.00</span></div>
+        <div class="tbl-r"><span>DPK · pump ₦1,290 · cost ₦1,244</span><span class="money up">+₦46.00</span></div>
+      </div>
+      <div class="card tight" style="margin-top:10px;background:rgba(217,119,6,.08);border-color:rgba(217,119,6,.32)">
+        <div class="row"><svg class="ic sm" style="color:#f0ad3c"><use href="#i-alert"/></svg>
+        <div class="hint" style="color:#f4c983">Ex-depot PMS moved to ₦1,181 this afternoon. At today's board price your margin falls to ₦34/L on the next truckload.</div></div>
+      </div>
+      <div class="seclab">By station</div>
+      <div class="card" id="mByStation"></div>
+    </div>
+  </section>
+
+  <!-- ============ CASH ============ -->
+  <section class="screen" id="s-cash">
+    <div class="scr-head"><button class="iconbtn ghost tap" onclick="back()"><svg class="ic"><use href="#i-left"/></svg></button>
+      <div class="scr-title">Cash position<small>Group · today</small></div></div>
+    <div class="scr-body">
+      <div class="card">
+        <div class="hint">Collected today</div>
+        <div class="money" style="font-size:27px">₦27,309,200</div>
+        <div class="divider"></div>
+        <div class="tbl-r"><span class="muted">Cash on site</span><span class="money">₦9,148,000</span></div>
+        <div class="tbl-r"><span class="muted">POS terminals</span><span class="money">₦11,240,500</span></div>
+        <div class="tbl-r"><span class="muted">Bank transfers</span><span class="money">₦6,405,700</span></div>
+        <div class="tbl-r"><span class="muted">Approved credit</span><span class="money">₦515,000</span></div>
+      </div>
+      <div class="seclab">Settlement watch</div>
+      <div class="card tight" style="background:rgba(217,119,6,.08);border-color:rgba(217,119,6,.32)">
+        <div class="hint" style="color:#f4c983">₦3.9m of POS from Sango Ota has not settled since yesterday. Depot payment for Thursday's load is due at 09:00 - confirm before you commit to the order.</div>
+      </div>
+      <div class="seclab">Banking</div>
+      <div class="card" id="cashBank"></div>
+      <div class="seclab">Working capital</div>
+      <div class="card">
+        <div class="tbl-r"><span class="muted">Stock at cost</span><span class="money">₦418.6m</span></div>
+        <div class="tbl-r"><span class="muted">Average days of cover</span><span class="money">6.8 days</span></div>
+        <div class="tbl-r"><span class="muted">Next depot payment</span><span class="money">₦38.5m · Thu</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DELIVERIES ============ -->
+  <section class="screen" id="s-deliveries">
+    <div class="scr-head"><button class="iconbtn ghost tap" onclick="back()"><svg class="ic"><use href="#i-left"/></svg></button>
+      <div class="scr-title">Deliveries<small>Last 7 days · all stations</small></div></div>
+    <div class="scr-body">
+      <div class="card tight" style="margin-bottom:12px">
+        <div class="spread"><span class="muted" style="font-size:13px">Delivered vs waybill</span><span class="money">−0.09%</span></div>
+        <div class="hint" style="margin-top:4px">Across 11 loads. Anything past 0.5% is escalated the moment the manager submits.</div>
+      </div>
+      <div id="delivList"></div>
+    </div>
+  </section>
+
+  <!-- ============ PRICES ============ -->
+  <section class="screen" id="s-prices" data-nav="prices">
+    <div class="scr-head"><div class="scr-title">Pump prices<small>Broadcast to all stations</small></div></div>
+    <div class="scr-body">
+      <div class="card">
+        <div class="spread"><span class="muted" style="font-size:12.5px;font-weight:600">PMS BOARD PRICE</span><span class="chip info">Live at 6 stations</span></div>
+        <div class="row" style="margin-top:12px;justify-content:center;gap:18px">
+          <button class="iconbtn tap" onclick="bump(-1)" style="width:46px;height:46px;font-size:22px">−</button>
+          <div style="text-align:center"><div class="money" style="font-size:34px" id="priceVal">₦1,215</div><div class="hint">per litre</div></div>
+          <button class="iconbtn tap" onclick="bump(1)" style="width:46px;height:46px;font-size:22px">+</button>
+        </div>
+        <div class="divider"></div>
+        <div class="tbl-r"><span class="muted">Landed cost</span><span class="tnum">₦1,168 /L</span></div>
+        <div class="tbl-r"><span class="muted">Your margin</span><span class="tnum up" id="priceMargin">₦47.00 /L</span></div>
+        <div class="tbl-r"><span class="muted">Nearest competitor</span><span class="tnum">₦1,220 /L</span></div>
+        <button class="btn btn-primary" style="margin-top:13px" onclick="openSheet('sheetPrice')">Broadcast to all stations</button>
+      </div>
+      <div class="seclab">Acknowledgements · last change</div>
+      <div class="card" id="ackList"></div>
+      <div class="seclab">Other products</div>
+      <div class="card">
+        <div class="tbl-r"><span>AGO (diesel)</span><span class="money">₦1,340 /L</span></div>
+        <div class="tbl-r"><span>DPK (kerosene)</span><span class="money">₦1,290 /L</span></div>
+        <div class="tbl-r"><span>LPG</span><span class="money">₦1,480 /kg</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ AUDIT / EVIDENCE ============ -->
+  <section class="screen" id="s-audit">
+    <div class="scr-head"><button class="iconbtn ghost tap" onclick="back()"><svg class="ic"><use href="#i-left"/></svg></button>
+      <div class="scr-title">Evidence<small>Ikeja · 4 August 2026</small></div></div>
+    <div class="scr-body">
+      <div class="card tight">
+        <div class="row"><svg class="ic sm" style="color:#3ed08d"><use href="#i-shield"/></svg>
+        <div class="hint" style="color:#a8d9c0">Captured in-app at 20:51. Location 60 m from the station. Device clock matched the server to the second.</div></div>
+      </div>
+      <div class="seclab">Photos submitted</div>
+      <div class="pgrid">
+        <div class="photo tap" onclick="toast('Pump 1-2 totalizer, 20:51')"><svg class="ic sm"><use href="#i-cam"/></svg>Pump 1-2</div>
+        <div class="photo tap" onclick="toast('Pump 3-4 totalizer, 20:52')"><svg class="ic sm"><use href="#i-cam"/></svg>Pump 3-4</div>
+        <div class="photo tap" onclick="toast('Diesel meters, 20:53')"><svg class="ic sm"><use href="#i-cam"/></svg>Diesel</div>
+        <div class="photo tap" onclick="toast('Tank 3 dip stick at the line, 20:58')"><svg class="ic sm"><use href="#i-cam"/></svg>Dip T3</div>
+        <div class="photo tap" onclick="toast('Waybill DGT-88421, 14:22')"><svg class="ic sm"><use href="#i-cam"/></svg>Waybill</div>
+        <div class="photo tap" onclick="toast('Cash count, 21:01')"><svg class="ic sm"><use href="#i-cam"/></svg>Cash count</div>
+      </div>
+      <div class="seclab">Audit trail</div>
+      <div class="card" id="auditList"></div>
+      <div class="seclab">Consistency checks</div>
+      <div class="card">
+        <div class="tbl-r"><span>Opening meters match last night's close</span><span class="chip ok">Pass</span></div>
+        <div class="tbl-r"><span>Photo timestamps inside shift window</span><span class="chip ok">Pass</span></div>
+        <div class="tbl-r"><span>Location within 500 m of station</span><span class="chip ok">Pass</span></div>
+        <div class="tbl-r"><span>Dip verified by second person</span><span class="chip ok">Pass</span></div>
+        <div class="tbl-r"><span>Tank 3 variance inside normal</span><span class="chip warn">Flagged</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SURPRISE AUDIT ============ -->
+  <section class="screen" id="s-surprise">
+    <div class="scr-head"><button class="iconbtn ghost tap" onclick="back()"><svg class="ic"><use href="#i-left"/></svg></button>
+      <div class="scr-title">Spot check<small>Unscheduled dip and meter read</small></div></div>
+    <div class="scr-body">
+      <p class="hint" style="margin-bottom:13px">The manager gets 20 minutes to submit a fresh dip, meter photo and cash count. Because it is unannounced, the numbers cannot be prepared in advance.</p>
+      <div class="seclab first">Station</div>
+      <div class="card" id="spStations"></div>
+      <div class="seclab">What to ask for</div>
+      <div class="card">
+        <div class="tbl-r"><span>Tank dips - all tanks</span><span class="chip ok">On</span></div>
+        <div class="tbl-r"><span>Meter photo - every nozzle</span><span class="chip ok">On</span></div>
+        <div class="tbl-r"><span>Cash drawer count</span><span class="chip ok">On</span></div>
+        <div class="tbl-r"><span>Forecourt photo</span><span class="chip neutral">Off</span></div>
+      </div>
+      <div class="seclab">Deadline</div>
+      <div class="card tight"><div class="spread"><span class="muted" style="font-size:13.5px">Respond within</span><span class="money">20 minutes</span></div></div>
+      <button class="btn btn-primary" style="margin-top:15px" onclick="toast('Spot check sent to Ikeja. Timer running.')">Send spot check now</button>
+      <p class="hint" style="text-align:center;margin-top:9px">Last spot check: Abule Egba, 28 July - returned in 11 minutes, clean.</p>
+    </div>
+  </section>
+
+  <!-- ============ STAFF ============ -->
+  <section class="screen" id="s-staff">
+    <div class="scr-head"><button class="iconbtn ghost tap" onclick="back()"><svg class="ic"><use href="#i-left"/></svg></button>
+      <div class="scr-title">People<small>Managers and attendants</small></div></div>
+    <div class="scr-body">
+      <div class="seclab first">Manager reporting discipline · 30 days</div>
+      <div class="card" id="mgrList"></div>
+      <div class="seclab">Attendant differences · 30 days</div>
+      <p class="hint" style="margin:-4px 0 10px">Shortages follow the person across shifts and stations. A pattern here is worth more than any single bad night.</p>
+      <div class="card" id="attList"></div>
+    </div>
+  </section>
+
+  <!-- ============ COMPLIANCE ============ -->
+  <section class="screen" id="s-compliance">
+    <div class="scr-head"><button class="iconbtn ghost tap" onclick="back()"><svg class="ic"><use href="#i-left"/></svg></button>
+      <div class="scr-title">Compliance<small>Licences, calibration, certificates</small></div></div>
+    <div class="scr-body">
+      <div class="card tight" style="background:rgba(13,148,136,.08);border-color:rgba(13,148,136,.35);margin-bottom:12px">
+        <div class="row"><svg class="ic sm" style="color:#5eead4"><use href="#i-alert"/></svg>
+        <div class="hint" style="color:#a5f3ec">Ikorodu's licence to operate expires in 21 days. A sealed station earns nothing, so renewals are treated as revenue protection.</div></div>
+      </div>
+      <div id="compList"></div>
+      <div class="seclab">Dispensing accuracy</div>
+      <div class="card">
+        <div class="tbl-r"><span class="muted">Pumps calibrated in last 6 months</span><span class="money">26 / 28</span></div>
+        <div class="tbl-r"><span class="muted">Overdue</span><span class="money down">2 · Mowe</span></div>
+        <div class="tbl-r"><span class="muted">Last NMDPRA inspection</span><span class="money">14 Jun · passed</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ALERTS ============ -->
+  <section class="screen" id="s-alerts" data-nav="alerts">
+    <div class="scr-head"><div class="scr-title">Alerts<small>4 open · 12 resolved this week</small></div>
+      <button class="iconbtn tap" onclick="toast('All marked as read')"><svg class="ic"><use href="#i-check"/></svg></button></div>
+    <div class="scr-body"><div id="alertList"></div></div>
+  </section>
+
+  <!-- ============ DIGEST ============ -->
+  <section class="screen" id="s-digest">
+    <div class="scr-head"><button class="iconbtn ghost tap" onclick="back()"><svg class="ic"><use href="#i-left"/></svg></button>
+      <div class="scr-title">Daily summary<small>4 August 2026 · sent 21:30</small></div></div>
+    <div class="scr-body">
+      <div class="card">
+        <div style="font-family:var(--arch);font-weight:700;font-size:15px">Exceptions first</div>
+        <div class="divider"></div>
+        <div class="tbl-r"><span>Ikorodu did not report</span><span class="chip bad">Action</span></div>
+        <div class="tbl-r"><span>Ikeja · Tank 3 variance trend</span><span class="chip warn">Watch</span></div>
+        <div class="tbl-r"><span>Abule Egba · ₦31,500 short</span><span class="chip warn">Watch</span></div>
+        <div class="tbl-r"><span>Mowe · PMS 1.8 days of cover</span><span class="chip warn">Order</span></div>
+      </div>
+      <div class="card" style="margin-top:10px">
+        <div style="font-family:var(--arch);font-weight:700;font-size:15px">Group totals</div>
+        <div class="divider"></div>
+        <div class="tbl-r"><span class="muted">Revenue</span><span class="money">₦27,321,200</span></div>
+        <div class="tbl-r"><span class="muted">Litres</span><span class="money">22,090 L</span></div>
+        <div class="tbl-r"><span class="muted">Gross margin</span><span class="money up">₦1,038,230</span></div>
+        <div class="tbl-r"><span class="muted">Expenses</span><span class="money">₦412,600</span></div>
+        <div class="tbl-r"><span class="muted">Cash to bank</span><span class="money">₦9,148,000</span></div>
+        <div class="tbl-r"><span class="muted">Versus yesterday</span><span class="money up">+4.2%</span></div>
+      </div>
+      <div class="card" style="margin-top:10px">
+        <div style="font-family:var(--arch);font-weight:700;font-size:15px">Best and worst</div>
+        <div class="divider"></div>
+        <div class="tbl-r"><span class="muted">Highest litres</span><span>Ikeja · 5,600 L</span></div>
+        <div class="tbl-r"><span class="muted">Best margin per litre</span><span>Sango Ota · ₦51</span></div>
+        <div class="tbl-r"><span class="muted">Most flags this week</span><span>Abule Egba · 3</span></div>
+      </div>
+      <button class="btn btn-blue" style="margin-top:14px" onclick="toast('Sent to your accountant and consultant')"><svg class="ic sm"><use href="#i-down"/></svg> Share this summary</button>
+    </div>
+  </section>
+
+  <!-- ============ PROFILE ============ -->
+  <section class="screen" id="s-profile" data-nav="profile">
+    <div class="scr-head"><div class="scr-title">Account</div></div>
+    <div class="scr-body">
+      <div class="card" style="text-align:center">
+        <div style="width:66px;height:66px;border-radius:50%;background:var(--grad);display:flex;align-items:center;justify-content:center;margin:0 auto;font-family:var(--arch);font-weight:800;font-size:22px">AO</div>
+        <div style="font-family:var(--arch);font-weight:700;font-size:17px;margin-top:10px">Group Administrator</div>
+        <div class="muted" style="font-size:13px">Owner · Station Ops</div>
+      </div>
+      <div class="seclab">Manage</div>
+      <div class="card">
+        <div class="tbl-r tap" onclick="go('staff')"><span>People and access</span><svg class="ic sm" style="color:var(--t3)"><use href="#i-right"/></svg></div>
+        <div class="tbl-r tap" onclick="go('compliance')"><span>Compliance calendar</span><svg class="ic sm" style="color:var(--t3)"><use href="#i-right"/></svg></div>
+        <div class="tbl-r tap" onclick="go('cash')"><span>Cash and banking</span><svg class="ic sm" style="color:var(--t3)"><use href="#i-right"/></svg></div>
+        <div class="tbl-r tap" onclick="go('deliveries')"><span>Delivery log</span><svg class="ic sm" style="color:var(--t3)"><use href="#i-right"/></svg></div>
+      </div>
+      <div class="seclab">Alert thresholds</div>
+      <div class="card">
+        <div class="tbl-r"><span>Cash difference over</span><span class="money">₦10,000</span></div>
+        <div class="tbl-r"><span>Tank variance over</span><span class="money">0.50%</span></div>
+        <div class="tbl-r"><span>Report cut-off</span><span class="money">21:30</span></div>
+        <div class="tbl-r"><span>Low stock warning</span><span class="money">3 days</span></div>
+      </div>
+      <div class="seclab">Read-only access</div>
+      <div class="card">
+        <div class="tbl-r"><span>Accountant · F. Bello</span><span class="chip ok">Active</span></div>
+        <div class="tbl-r"><span>Tech consultant</span><span class="chip ok">Active</span></div>
+      </div>
+      <button class="btn btn-outline" style="margin-top:16px" onclick="resetTo('signin')">Sign out</button>
+    </div>
+  </section>
+
+  </div>
+
+  <div class="sheet" id="sheetPrice">
+    <div class="grab"></div>
+    <div style="font-family:var(--arch);font-weight:700;font-size:16px">Broadcast new price</div>
+    <div class="hint">Every manager gets a push notification and must acknowledge before opening.</div>
+    <div class="card" style="margin-top:13px">
+      <div class="spread"><span class="muted" style="font-size:13px">PMS goes to</span><span class="money" style="font-size:19px" id="sheetPriceVal">₦1,215</span></div>
+      <div class="spread" style="margin-top:8px"><span class="muted" style="font-size:13px">Effective</span><span class="tnum" style="font-size:13.5px">Immediately</span></div>
+      <div class="spread" style="margin-top:8px"><span class="muted" style="font-size:13px">Stations</span><span class="tnum" style="font-size:13.5px">All 6</span></div>
+    </div>
+    <button class="btn btn-primary" style="margin-top:12px" onclick="closeSheets();toast('Price sent to 6 stations. 0 of 6 acknowledged.')">Confirm and send</button>
+    <button class="btn btn-ghost" style="margin-top:8px" onclick="closeSheets()">Cancel</button>
+  </div>
+
+  <div class="toast" id="toast"><svg class="ic sm" style="color:#7dd3fc"><use href="#i-checkcirc"/></svg><span id="toastTxt" style="font-size:13px"></span></div>
+
+  <nav class="bnav hide" id="bnav">
+    <button class="bni" data-nav="home" onclick="navGo('home')"><svg class="ic"><use href="#i-home"/></svg>Overview</button>
+    <button class="bni" data-nav="stations" onclick="navGo('stations')"><svg class="ic"><use href="#i-grid"/></svg>Stations</button>
+    <button class="bni" data-nav="money" onclick="navGo('margins')"><svg class="ic"><use href="#i-chart"/></svg>Money</button>
+    <button class="bni" data-nav="prices" onclick="navGo('prices')"><svg class="ic"><use href="#i-tag"/></svg>Prices</button>
+    <button class="bni" data-nav="alerts" onclick="navGo('alerts')"><svg class="ic"><use href="#i-bell"/></svg>Alerts</button>
+    <button class="bni" data-nav="profile" onclick="navGo('profile')"><svg class="ic"><use href="#i-user"/></svg>Account</button>
+  </nav>
+  <div class="homeind"></div>
+</div></div>
+
+<script>
+/* ================= DATA ================= */
+const STATIONS=[
+  {id:'ikeja',name:'Ikeja Station',mgr:'Tunde Bakare',rev:6972500,lit:5600,mar:263200,diff:-12000,st:'flag',time:'21:04',note:'Tank 3 variance −1.61% · cash short ₦12,000'},
+  {id:'ojota',name:'Ojota Station',mgr:'Chidi Nwosu',rev:5418300,lit:4390,mar:206330,diff:0,st:'clean',time:'20:48',note:'Clean'},
+  {id:'abule',name:'Abule Egba',mgr:'Yemi Ogun',rev:4884200,lit:3960,mar:186120,diff:-31500,st:'flag',time:'21:12',note:'Cash short ₦31,500'},
+  {id:'ikorodu',name:'Ikorodu Station',mgr:'Sola Adigun',rev:0,lit:0,mar:0,diff:0,st:'late',time:'—',note:'No report yet · 8 minutes to cut-off'},
+  {id:'sango',name:'Sango Ota',mgr:'Bashir Lawal',rev:6105400,lit:4950,mar:252450,diff:0,st:'clean',time:'20:31',note:'Clean · best margin per litre'},
+  {id:'mowe',name:'Mowe Station',mgr:'Ifeoma Okeke',rev:3940800,lit:3190,mar:130130,diff:0,st:'flag',time:'21:19',note:'PMS 1.8 days of cover'}
+];
+const VARSERIES=[-0.14,-0.17,-0.15,-0.19,-0.16,-0.18,-0.21,-0.19,-0.22,-0.48,-0.79,-1.08,-1.36,-1.61];
+const ALERTS=[
+  {t:'Ikorodu has not submitted',s:'Cut-off is 21:30. Sola Adigun was nudged at 21:00.',ic:'i-clock',c:'bad',time:'21:20',go:"go('stations')"},
+  {t:'Tank 3 at Ikeja is drifting',s:'Cumulative variance −1.61% against a −0.18% normal.',ic:'i-alert',c:'warn',time:'21:05',go:"go('variance')"},
+  {t:'Abule Egba short ₦31,500',s:'Third shortage in nine days, all on the same attendant.',ic:'i-cash',c:'warn',time:'21:12',go:"go('staff')"},
+  {t:'Mowe · PMS 1.8 days of cover',s:'At current sales it runs dry Thursday afternoon.',ic:'i-fuel',c:'warn',time:'21:19',go:"go('stations')"},
+  {t:'Ex-depot PMS moved to ₦1,181',s:'Your next load costs ₦13/L more than the last one.',ic:'i-tag',c:'info',time:'16:40',go:"navGo('prices')"},
+  {t:'Delivery verified at Ikeja',s:'32,960 L against a 33,000 L waybill. Inside tolerance.',ic:'i-truck',c:'ok',time:'15:02',go:"go('deliveries')"}
+];
+const DELIVS=[
+  {st:'Ikeja',wb:'DGT-88421',vol:33000,meas:32960,cost:1168,d:'Today 14:20',ok:true},
+  {st:'Sango Ota',wb:'DGT-88390',vol:33000,meas:32985,cost:1168,d:'Today 09:05',ok:true},
+  {st:'Ojota',wb:'PDP-40118',vol:45000,meas:44870,cost:1174,d:'Yesterday',ok:true},
+  {st:'Abule Egba',wb:'DGT-88254',vol:33000,meas:32720,cost:1168,d:'2 Aug',ok:false},
+  {st:'Mowe',wb:'PDP-40092',vol:20000,meas:19980,cost:1272,d:'1 Aug',ok:true}
+];
+const MGRS=[
+  {n:'Bashir Lawal',s:'Sango Ota',rate:100,late:0,avg:'20:34'},
+  {n:'Chidi Nwosu',s:'Ojota',rate:100,late:0,avg:'20:51'},
+  {n:'Tunde Bakare',s:'Ikeja',rate:96.7,late:1,avg:'21:02'},
+  {n:'Ifeoma Okeke',s:'Mowe',rate:93.3,late:2,avg:'21:14'},
+  {n:'Yemi Ogun',s:'Abule Egba',rate:90.0,late:3,avg:'21:18'},
+  {n:'Sola Adigun',s:'Ikorodu',rate:83.3,late:5,avg:'21:26'}
+];
+const ATTS=[
+  {n:'Musa Ibrahim',s:'Ikeja',ev:4,tot:-38500},
+  {n:'Kunle Salami',s:'Abule Egba',ev:3,tot:-72000},
+  {n:'Grace Eze',s:'Ikeja',ev:0,tot:0},
+  {n:'Peter Ade',s:'Ikeja',ev:1,tot:-4500},
+  {n:'Halima Sule',s:'Mowe',ev:0,tot:0}
+];
+const COMP=[
+  {st:'Ikorodu Station',item:'Licence to operate',due:'25 Aug 2026',days:21,c:'bad'},
+  {st:'Mowe Station',item:'Pump calibration · 2 nozzles',due:'2 Sep 2026',days:29,c:'warn'},
+  {st:'Ikeja Station',item:'Fire certificate',due:'14 Oct 2026',days:71,c:'ok'},
+  {st:'Abule Egba',item:'Environmental audit',due:'30 Nov 2026',days:118,c:'ok'},
+  {st:'Sango Ota',item:'Licence renewal',due:'12 Jan 2027',days:161,c:'ok'}
+];
+const AUDIT=[
+  {t:'21:04',w:'Tunde Bakare',a:'Submitted daily report'},
+  {t:'21:02',w:'Tunde Bakare',a:'Attached explanation note'},
+  {t:'20:58',w:'S. Adeyemi',a:'Verified tank dips as second checker'},
+  {t:'20:51',w:'Tunde Bakare',a:'Captured 6 photos in-app'},
+  {t:'15:02',w:'Tunde Bakare',a:'Verified delivery DGT-88421'},
+  {t:'06:14',w:'Tunde Bakare',a:'Acknowledged price change to ₦1,215'}
+];
+
+/* ================= HELPERS ================= */
+const $=id=>document.getElementById(id);
+const N=n=>n.toLocaleString('en-NG');
+const NG=n=>'₦'+Math.round(n).toLocaleString('en-NG');
+const COL={bad:['rgba(229,72,77,.14)','#ff8a8e'],warn:['rgba(217,119,6,.14)','#f0ad3c'],ok:['rgba(18,160,95,.14)','#3ed08d'],info:['rgba(56,189,248,.14)','#7dd3fc']};
+
+/* ================= NAV ================= */
+const SCREENS=[
+  ['Start',[['signin','Sign in - PIN'],['home','Overview - all stations']]],
+  ['Stations',[['stations','Station list & filters'],['station','Station detail - Ikeja'],['variance','Variance trend - Tank 3'],['audit','Evidence & audit trail'],['surprise','Order a spot check']]],
+  ['Money',[['margins','Margin & P&L'],['cash','Cash position'],['deliveries','Delivery log'],['prices','Set & broadcast price']]],
+  ['Control',[['alerts','Alerts'],['digest','Nightly summary'],['staff','People & discipline'],['compliance','Compliance calendar'],['profile','Account & thresholds']]]
+];
+let stack=[],current='signin';
+function show(id,dir){
+  const nxt=$('s-'+id); if(!nxt)return; closeSheets();
+  document.querySelectorAll('.screen').forEach(s=>{
+    if(s===nxt)return;
+    const was=s.classList.contains('active');
+    s.classList.remove('active','enter-l');
+    if(was&&dir>0){s.classList.add('exit-l');setTimeout(()=>s.classList.remove('exit-l'),260)}else{s.classList.remove('exit-l')}
+  });
+  if(!nxt.classList.contains('active')){
+    nxt.classList.remove('exit-l');
+    if(dir<0)nxt.classList.add('enter-l');
+    void nxt.offsetWidth; nxt.classList.remove('enter-l'); nxt.classList.add('active');
+  }
+  current=id;
+  const b=nxt.querySelector('.scr-body'); if(b)b.scrollTop=0;
+  updateNav();updatePicker();
+}
+function go(id){stack.push(current);show(id,1)}
+function back(){show(stack.pop()||'home',-1)}
+function navGo(id){stack=[];show(id,1)}
+function resetTo(id){stack=[];show(id,1)}
+function updateNav(){
+  const scr=$('s-'+current),nav=$('bnav'),key=scr?scr.getAttribute('data-nav'):null;
+  nav.classList.toggle('hide',!key);
+  document.querySelectorAll('.bni').forEach(b=>b.classList.toggle('on',b.dataset.nav===key));
+}
+(function(){let h='';SCREENS.forEach(([g,items])=>{h+='<div class="grouplab">'+g+'</div>';
+  items.forEach(([id,l])=>{h+='<button class="pchip" data-id="'+id+'" onclick="navGo(\''+id+'\')"><span class="dot"></span>'+l+'</button>'})});
+  $('pickerList').innerHTML=h})();
+function updatePicker(){document.querySelectorAll('.pchip').forEach(c=>c.classList.toggle('on',c.dataset.id===current))}
+
+/* ================= UI BITS ================= */
+function openSheet(id){$('scrim').classList.add('open');$(id).classList.add('open')}
+function closeSheets(){$('scrim').classList.remove('open');document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open'))}
+let toastT;
+function toast(m){$('toastTxt').textContent=m;$('toast').classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('show'),2600)}
+let pin='';
+function pinKey(k){
+  if(k==='bio'){pin='';paintPin();resetTo('home');return}
+  if(k==='del')pin=pin.slice(0,-1); else if(pin.length<4)pin+=k;
+  paintPin();
+  if(pin.length===4)setTimeout(()=>{pin='';paintPin();resetTo('home')},220);
+}
+function paintPin(){$('pinDots').querySelectorAll('.pdot').forEach((d,i)=>d.classList.toggle('fill',i<pin.length))}
+let hidden=false;
+function toggleEye(){
+  hidden=!hidden;
+  $('grpRev').textContent=hidden?'₦ • • • • • • •':'₦27,321,200';
+  $('grpSub').textContent=hidden?'Figures hidden':'22,090 L sold · gross margin ₦1.04m';
+  $('eyeIc').innerHTML='<use href="#i-eye"/>';
+}
+let price=1215;
+function bump(d){price+=d;$('priceVal').textContent='₦'+N(price);$('sheetPriceVal').textContent='₦'+N(price);
+  $('priceMargin').textContent='₦'+(price-1168).toFixed(2)+' /L'}
+function mTab(b,k){
+  b.parentElement.querySelectorAll('.pill').forEach(p=>p.classList.toggle('on',p===b));
+  const v={today:['₦1,038,230','Pump price less the actual cost of the fuel in the tank'],
+           week:['₦6,914,500','7 days · 147,120 L across 6 stations'],
+           month:['₦28,470,800','August to date · 605,900 L']};
+  $('mGross').textContent=v[k][0];$('mGrossSub').textContent=v[k][1];
+}
+let stFilter='all';
+function filterSt(b,f){b.parentElement.querySelectorAll('.pill').forEach(p=>p.classList.toggle('on',p===b));stFilter=f;renderStations()}
+
+/* ================= RENDER ================= */
+function stChip(s){
+  if(s.st==='late')return '<span class="chip bad">Not submitted</span>';
+  if(s.st==='flag')return '<span class="chip warn">Needs a look</span>';
+  return '<span class="chip ok">Clean</span>';
+}
+function renderHome(){
+  $('homeFlags').innerHTML=STATIONS.filter(s=>s.st!=='clean').map(s=>{
+    const c=s.st==='late'?COL.bad:COL.warn;
+    return '<div class="card tight tap" style="margin-bottom:9px;border-color:'+(s.st==='late'?'rgba(229,72,77,.4)':'rgba(217,119,6,.35)')+'" onclick="openStation(\''+s.id+'\')">'
+      +'<div class="row"><span class="tico" style="background:'+c[0]+';color:'+c[1]+'"><svg class="ic sm"><use href="#'+(s.st==='late'?'i-clock':'i-alert')+'"/></svg></span>'
+      +'<div style="flex:1"><div style="font-weight:700;font-size:13.5px">'+s.name+'</div><div class="hint">'+s.note+'</div></div>'
+      +'<svg class="ic sm" style="color:var(--t3)"><use href="#i-right"/></svg></div></div>';
+  }).join('');
+  $('homeStations').innerHTML=STATIONS.slice(0,3).map(s=>row(s)).join('');
+}
+function row(s){
+  return '<div class="card tight tap" style="margin-bottom:9px" onclick="openStation(\''+s.id+'\')"><div class="spread">'
+    +'<div><div style="font-weight:600;font-size:13.5px">'+s.name+'</div><div class="hint">'+s.mgr+' · '+s.time+'</div></div>'
+    +'<div style="text-align:right"><div class="money" style="font-size:14.5px">'+(s.rev?NG(s.rev):'—')+'</div>'
+    +'<div style="margin-top:3px">'+stChip(s)+'</div></div></div></div>';
+}
+function renderStations(){
+  const list=STATIONS.filter(s=>stFilter==='all'||s.st===stFilter);
+  $('stationList').innerHTML=list.length?list.map(s=>row(s)).join('')
+    :'<div class="card" style="text-align:center;padding:28px"><div class="muted" style="font-size:14px">Nothing here</div><div class="hint" style="margin-top:4px">No station matches this filter tonight.</div></div>';
+}
+function openStation(id){
+  const s=STATIONS.find(x=>x.id===id)||STATIONS[0];
+  $('stTitle').firstChild.textContent=s.name;
+  $('stSub').textContent=s.st==='late'?(s.mgr+' · no report yet'):(s.mgr+' · submitted '+s.time);
+  $('stRev').textContent=s.rev?NG(s.rev):'—';
+  $('stLit').textContent=s.lit?N(s.lit)+' L':'—';
+  $('stMar').textContent=s.mar?NG(s.mar):'—';
+  $('stDiff').textContent=s.diff?('−'+NG(Math.abs(s.diff))):'₦0';
+  $('stDiff').className='money '+(s.diff<0?'down':'up');
+  const pms=Math.round(s.lit*0.75),ago=Math.round(s.lit*0.22),dpk=s.lit-pms-ago;
+  $('stProd').innerHTML=s.lit?(
+     '<div class="tbl-r"><span class="muted">PMS</span><span class="tnum">'+N(pms)+' L · '+NG(pms*1215)+'</span></div>'
+    +'<div class="tbl-r"><span class="muted">AGO</span><span class="tnum">'+N(ago)+' L · '+NG(ago*1340)+'</span></div>'
+    +'<div class="tbl-r"><span class="muted">DPK</span><span class="tnum">'+N(dpk)+' L · '+NG(dpk*1290)+'</span></div>')
+    :'<div class="hint">Nothing reported yet tonight.</div>';
+  const tanks=[['Tank 1 · PMS',16505,45000,'−0.24%','ok'],['Tank 2 · PMS',40668,45000,'−0.10%','ok'],['Tank 3 · AGO',11140,30000,'−1.61%','warn'],['Tank 4 · DPK',6020,20000,'0.00%','ok']];
+  $('stTanks').innerHTML=tanks.map(t=>{
+    const pct=Math.round(t[1]/t[2]*100);
+    return '<div style="margin-bottom:12px"><div class="spread" style="margin-bottom:5px"><span style="font-size:13px;font-weight:600">'+t[0]+'</span>'
+      +'<span class="chip '+t[4]+'">'+t[3]+'</span></div><div class="bar '+(t[4]==='warn'?'warn':'')+'"><i style="width:'+pct+'%"></i></div>'
+      +'<div class="hint" style="margin-top:4px">'+N(t[1])+' L of '+N(t[2])+' L</div></div>';
+  }).join('');
+  go('station');
+}
+function renderVarChart(){
+  const w=300,h=110,pad=6;
+  const min=Math.min(...VARSERIES),max=Math.max(...VARSERIES);
+  const pts=VARSERIES.map((v,i)=>{
+    const x=pad+i*(w-pad*2)/(VARSERIES.length-1);
+    const y=pad+(v-max)/(min-max)*(h-pad*2);
+    return [x.toFixed(1),y.toFixed(1)];
+  });
+  const line=pts.map(p=>p.join(',')).join(' ');
+  const area=line+' '+pts[pts.length-1][0]+','+(h-pad)+' '+pts[0][0]+','+(h-pad);
+  const normY=(pad+(-0.18-max)/(min-max)*(h-pad*2)).toFixed(1);
+  $('varChart').innerHTML='<svg viewBox="0 0 '+w+' '+h+'" style="width:100%;height:'+h+'px;overflow:visible">'
+    +'<defs><linearGradient id="vg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D97706" stop-opacity=".28"/><stop offset="1" stop-color="#D97706" stop-opacity="0"/></linearGradient></defs>'
+    +'<line x1="'+pad+'" y1="'+normY+'" x2="'+(w-pad)+'" y2="'+normY+'" stroke="#3ed08d" stroke-width="1" stroke-dasharray="4 4" opacity=".7"/>'
+    +'<text x="'+(w-pad)+'" y="'+(normY-6)+'" text-anchor="end" fill="#3ed08d" font-size="9" font-family="IBM Plex Mono">normal −0.18%</text>'
+    +'<polygon points="'+area+'" fill="url(#vg)"/>'
+    +'<polyline points="'+line+'" fill="none" stroke="#F0AD3C" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>'
+    +pts.slice(-1).map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="#F0AD3C"/>').join('')
+    +'</svg>';
+}
+function renderDelivs(){
+  $('delivList').innerHTML=DELIVS.map(d=>{
+    const diff=d.meas-d.vol,pct=(diff/d.vol*100).toFixed(2);
+    return '<div class="card tight tap" style="margin-bottom:9px;border-color:'+(d.ok?'var(--bd)':'rgba(217,119,6,.45)')+'" onclick="toast(\'Waybill '+d.wb+' - photos and dips attached\')">'
+      +'<div class="spread"><div><div style="font-weight:600;font-size:13.5px">'+d.st+' · '+d.wb+'</div>'
+      +'<div class="hint">'+d.d+' · '+N(d.vol)+' L ordered · ₦'+N(d.cost)+'/L</div></div>'
+      +'<div style="text-align:right"><div class="money" style="font-size:14px">'+N(d.meas)+' L</div>'
+      +'<div class="hint '+(d.ok?'':'wr')+'">'+diff+' L · '+pct+'%</div></div></div></div>';
+  }).join('');
+}
+function renderAlerts(){
+  $('alertList').innerHTML=ALERTS.map(a=>{
+    const c=COL[a.c];
+    return '<div class="card tight tap" style="margin-bottom:9px" onclick="'+a.go+'"><div class="row">'
+      +'<span class="tico" style="background:'+c[0]+';color:'+c[1]+'"><svg class="ic sm"><use href="#'+a.ic+'"/></svg></span>'
+      +'<div style="flex:1"><div style="font-weight:600;font-size:13.5px">'+a.t+'</div><div class="hint">'+a.s+'</div></div>'
+      +'<span class="hint">'+a.time+'</span></div></div>';
+  }).join('');
+}
+function renderStaff(){
+  $('mgrList').innerHTML=MGRS.map(m=>
+    '<div class="tbl-r"><div><div style="font-weight:600">'+m.n+'</div><div class="hint">'+m.s+' · usually '+m.avg+'</div></div>'
+    +'<div style="text-align:right"><div class="money" style="font-size:13.5px">'+m.rate.toFixed(1)+'%</div>'
+    +'<div class="hint">'+(m.late?m.late+' late':'never late')+'</div></div></div>').join('');
+  $('attList').innerHTML=ATTS.map(a=>
+    '<div class="tbl-r"><div><div style="font-weight:600">'+a.n+'</div><div class="hint">'+a.s+'</div></div>'
+    +'<div style="text-align:right"><div class="money '+(a.tot<0?'down':'up')+'" style="font-size:13.5px">'+(a.tot?NG(a.tot):'balanced')+'</div>'
+    +'<div class="hint">'+(a.ev?a.ev+' occasions':'no differences')+'</div></div></div>').join('');
+}
+function renderComp(){
+  $('compList').innerHTML=COMP.map(c=>
+    '<div class="card tight" style="margin-bottom:9px"><div class="spread">'
+    +'<div><div style="font-weight:600;font-size:13.5px">'+c.item+'</div><div class="hint">'+c.st+' · due '+c.due+'</div></div>'
+    +'<span class="chip '+c.c+'">'+c.days+' days</span></div></div>').join('');
+}
+function renderMisc(){
+  $('mByStation').innerHTML=STATIONS.filter(s=>s.rev).map(s=>
+    '<div class="tbl-r"><span class="muted">'+s.name+'</span><span class="tnum up">'+NG(s.mar)+'</span></div>').join('');
+  $('cashBank').innerHTML=STATIONS.filter(s=>s.rev).map(s=>
+    '<div class="tbl-r"><span class="muted">'+s.name+'</span><span class="tnum">'+NG(s.rev*0.335)+'</span></div>').join('');
+  $('ackList').innerHTML=STATIONS.map(s=>
+    '<div class="tbl-r"><span class="muted">'+s.name+'</span><span class="chip '+(s.st==='late'?'warn':'ok')+'">'+(s.st==='late'?'Pending':'06:1'+(Math.floor(Math.random()*0)+4))+'</span></div>').join('');
+  $('spStations').innerHTML=STATIONS.map((s,i)=>
+    '<div class="tbl-r tap" onclick="toast(\''+s.name+' selected\')"><span>'+s.name+'</span>'
+    +(i===0?'<span class="chip info">Selected</span>':'<svg class="ic sm" style="color:var(--t3)"><use href="#i-right"/></svg>')+'</div>').join('');
+  $('auditList').innerHTML=AUDIT.map(a=>
+    '<div class="tbl-r"><div><div style="font-weight:600;font-size:13px">'+a.a+'</div><div class="hint">'+a.w+'</div></div>'
+    +'<span class="tnum" style="font-size:12.5px;color:var(--t2)">'+a.t+'</span></div>').join('');
+}
+
+/* ================= INIT ================= */
+renderHome();renderStations();renderVarChart();renderDelivs();renderAlerts();renderStaff();renderComp();renderMisc();
+updateNav();updatePicker();
+</script>
+
+<script>
+(function(){
+  var q=new URLSearchParams(location.search);
+  var stored=null; try{stored=localStorage.getItem('so_brand')}catch(e){}
+  var brand=q.get('brand')||stored||'Station Ops';
+  function apply(b){
+    brand=b||'Station Ops';
+    document.querySelectorAll('.brandName').forEach(function(e){e.textContent=brand});
+    try{localStorage.setItem('so_brand',brand)}catch(e){}
+  }
+  apply(brand);
+  var i=document.getElementById('brandInput');
+  if(i){ i.value=(brand==='Station Ops'?'':brand);
+    i.addEventListener('input',function(){apply(i.value.trim()||'Station Ops')}); }
+})();
+</script>
+</body></html>

@@ -1,0 +1,119 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Station Management App - Prototypes</title>
+<meta name="description" content="Interactive prototypes of a filling station management app: a manager app for daily figures and an admin app for monitoring every station.">
+<meta name="robots" content="noindex"><link rel="icon" href="assets/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Source+Sans+3:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--teal:#0D9488;--teal-lt:#14B8A6;--teal-dk:#0F766E;--sky:#0284C7;--sky-lt:#38BDF8;
+--night:#0B0F12;--ink:#12161A;--muted:#5C6672;--fog:#E6EBEE;--off:#FAFBFC;
+--arch:'Archivo',system-ui,sans-serif;--body:'Source Sans 3',system-ui,sans-serif;--mono:'IBM Plex Mono',monospace;}
+*{box-sizing:border-box;margin:0;padding:0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+body{font-family:var(--body);background:var(--off);color:var(--ink);line-height:1.65;font-size:16.5px}
+h1,h2,h3{font-family:var(--arch);line-height:1.25;color:var(--night)}
+a{color:var(--sky)}
+.hero{background:linear-gradient(150deg,#0B0F12 0%,#10242A 52%,#0B3A45 100%);color:#fff;padding:66px 24px 56px;text-align:center}
+.hero img{width:76px;height:76px;margin:0 auto 16px;display:block}
+.hero h1{color:#fff;font-size:clamp(27px,5vw,40px);font-weight:800;letter-spacing:-.015em}
+.hero p{max-width:600px;margin:15px auto 0;color:#AEBDC4;font-size:17px}
+.hero .meta{margin-top:22px;display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
+.hero .meta span{font-size:12.5px;font-weight:600;border:1px solid rgba(255,255,255,.22);border-radius:99px;padding:5px 14px;color:#DDE6EA}
+.wrap{max-width:940px;margin:0 auto;padding:44px 24px 70px}
+.brandcard{background:#fff;border:1px solid var(--fog);border-radius:16px;padding:22px;margin-bottom:34px}
+.brandcard h2{font-size:19px}
+.brandcard p{font-size:14.5px;color:var(--muted);margin:5px 0 14px;max-width:64ch}
+.brandrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.brandrow input{flex:1;min-width:230px;font-family:var(--body);font-size:16px;font-weight:600;padding:12px 14px;border:1px solid var(--fog);border-radius:11px;background:var(--off);color:var(--ink)}
+.brandrow input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(13,148,136,.16)}
+.hintline{font-size:13px;color:var(--muted);margin-top:11px}
+.hintline code{font-family:var(--mono);font-size:12.5px;background:var(--fog);border-radius:5px;padding:2px 7px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.card{display:block;background:#fff;border:1px solid var(--fog);border-radius:16px;padding:22px;text-decoration:none;color:var(--ink);transition:box-shadow .18s,border-color .18s,transform .18s}
+.card:hover{border-color:var(--teal);box-shadow:0 8px 26px rgba(11,15,18,.09);transform:translateY(-2px)}
+.card .tag{font-family:var(--mono);font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:var(--teal);border-radius:99px;padding:3px 11px;display:inline-block}
+.card.b .tag{background:var(--sky)}
+.card h3{font-size:19px;margin:11px 0 6px}
+.card p{font-size:14.5px;color:var(--muted)}
+.card ul{margin:11px 0 0 19px;font-size:14px;color:var(--muted)}
+.card li{margin:3px 0}
+.card .go{font-size:13.5px;font-weight:700;color:var(--teal);margin-top:13px;display:inline-block}
+.card.b .go{color:var(--sky)}
+.note{border:1px solid #BFE3DE;background:#F0FBF9;border-radius:12px;padding:15px 18px;margin-top:30px;font-size:14.5px;color:#155E56;max-width:74ch}
+footer{border-top:1px solid var(--fog);padding:26px 24px;text-align:center;font-size:13.5px;color:var(--muted)}
+@media(max-width:640px){.wrap{padding:32px 16px 54px}}
+</style></head><body>
+
+<div class="hero">
+  <img src="assets/logo.svg" alt="">
+  <h1><span class="brandName">Station Ops</span><br>App Prototypes</h1>
+  <p>Two clickable apps for running a network of filling stations: managers file the day's figures from the forecourt, and the administrator sees every station from one phone.</p>
+  <div class="meta"><span>2 interactive prototypes</span><span>32 screens</span><span>Works on phone and desktop</span></div>
+</div>
+
+<main class="wrap">
+
+  <div class="brandcard">
+    <h2>Put your company name on it</h2>
+    <p>Type a name here and both prototypes rebrand instantly. Nothing is sent anywhere; the name is kept on this device only.</p>
+    <div class="brandrow">
+      <input id="brandInput" type="text" placeholder="Station Ops" autocomplete="off" spellcheck="false" aria-label="Company name">
+    </div>
+    <div class="hintline">You can also share a pre-branded link by adding <code>?brand=Acme Energy</code> to any page URL.</div>
+  </div>
+
+  <div class="grid">
+    <a class="card" href="prototype-manager.html">
+      <span class="tag">Manager</span>
+      <h3>Station Manager App</h3>
+      <p>What the person running a single station uses at close of day.</p>
+      <ul>
+        <li>Six-step daily report in under three minutes</li>
+        <li>Pump meters, tank dips, deliveries, cash and expenses</li>
+        <li>Variance worked out for them, never typed in</li>
+        <li>Works offline and syncs when signal returns</li>
+      </ul>
+      <span class="go">Open the manager app</span>
+    </a>
+
+    <a class="card b" href="prototype-admin.html">
+      <span class="tag">Admin</span>
+      <h3>Group Admin App</h3>
+      <p>What the owner or group administrator opens at night.</p>
+      <ul>
+        <li>Every station's litres, cash and flags on one screen</li>
+        <li>Tank variance trends that expose losses early</li>
+        <li>Margins, price broadcast and delivery checks</li>
+        <li>Photo evidence, audit trail and spot checks</li>
+      </ul>
+      <span class="go">Open the admin app</span>
+    </a>
+  </div>
+
+  <div class="note">
+    <strong>How to demo it:</strong> open the manager app, run the daily report end to end, then switch to the admin app and look at the tank variance screen. That pair of journeys is the whole product in about five minutes.
+  </div>
+</main>
+
+<footer>Interactive prototypes · Demonstration data only · Prepared by Dexter Cyberlab</footer>
+
+<script>
+(function(){
+  var q=new URLSearchParams(location.search);
+  var stored=null; try{stored=localStorage.getItem('so_brand')}catch(e){}
+  var brand=q.get('brand')||stored||'Station Ops';
+  var input=document.getElementById('brandInput');
+  function apply(b){
+    brand=b||'Station Ops';
+    document.querySelectorAll('.brandName').forEach(function(e){e.textContent=brand});
+    document.title=brand+' - App Prototypes';
+    try{localStorage.setItem('so_brand',brand)}catch(e){}
+  }
+  apply(brand);
+  if(input){
+    input.value=(brand==='Station Ops'?'':brand);
+    input.addEventListener('input',function(){apply(input.value.trim()||'Station Ops')});
+  }
+})();
+</script>
+</body></html>
